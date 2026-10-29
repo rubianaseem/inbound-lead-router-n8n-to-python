@@ -1,0 +1,4 @@
+contact_id,email,firstname,lastname,company_domain,owner_id,lifecycle_stage
+c-1001,dana.ortiz@northwind-logistics.com,Dana,Ortiz,northwind-logistics.com,o-ent-1,opportunity
+c-1002,sofia.marin@helio-analytics.de,Sofia,Marin,helio-analytics.de,o-emea-1,lead
+c-1003,raj@unrelated-co.com,Raj,Patel,unrelated-co.com,o-na-2,customer

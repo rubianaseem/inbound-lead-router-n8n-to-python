@@ -1,0 +1,30 @@
+{
+  "country_aliases": {
+    "united states": "US", "usa": "US", "us": "US", "u.s.": "US", "america": "US",
+    "canada": "CA", "mexico": "MX", "brazil": "BR",
+    "united kingdom": "GB", "uk": "GB", "great britain": "GB", "england": "GB",
+    "germany": "DE", "deutschland": "DE", "france": "FR", "spain": "ES", "netherlands": "NL", "ireland": "IE",
+    "singapore": "SG", "australia": "AU", "india": "IN", "japan": "JP"
+  },
+  "regions": {
+    "NA": ["US", "CA", "MX", "BR"],
+    "EMEA": ["GB", "DE", "FR", "ES", "NL", "IE"],
+    "APAC": ["SG", "AU", "IN", "JP"]
+  },
+  "enterprise_employee_threshold": 1000,
+  "enterprise_pool": "ENT",
+  "fallback_queue": "RevOps routing queue",
+  "free_mail_domains": ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com", "aol.com", "proton.me", "gmx.de"],
+  "junk_domains": ["test.com", "example.com", "mailinator.com", "tempmail.com", "10minutemail.com"],
+  "junk_tokens": ["test", "asdf", "qwerty", "xxx", "ignore"],
+  "scoring": {
+    "form": {"demo_request": 30, "contact_sales": 25, "content_download": 5},
+    "seniority": {"c_level": 25, "vp": 22, "head": 18, "director": 15, "manager": 8, "other": 3},
+    "employees": [[1000, 25], [200, 18], [50, 10], [1, 4]],
+    "intent_keywords": {"demo": 8, "pricing": 8, "seats": 6, "renewal": 6, "replace": 6, "sso": 4, "this week": 4},
+    "intent_cap": 15,
+    "free_mail_penalty": -15,
+    "missing_country_penalty": -5,
+    "tiers": {"A": 70, "B": 45}
+  }
+}

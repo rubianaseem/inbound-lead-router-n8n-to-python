@@ -1,0 +1,15 @@
+# Move this file to .github/workflows/tests.yml to switch on CI.
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python route_leads.py --node-map
+      - run: python route_leads.py --reset-state
+      - run: pytest -q

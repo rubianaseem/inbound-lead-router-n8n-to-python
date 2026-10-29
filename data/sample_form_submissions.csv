@@ -1,0 +1,9 @@
+submitted_at,form_id,First Name,Last Name,Email,Job Title,Company,Country,Phone,Message,utm_source
+2026-10-29T08:02:11Z,demo_request,Priya,Shah,priya.shah@northwind-logistics.com,VP Revenue Operations,Northwind Logistics,United States,+1 312 555 0141,"We route inbound across 3 regions by hand. Want a demo this week.",google
+2026-10-29T08:09:47Z,content_download,priya,shah,PRIYA.SHAH@Northwind-Logistics.com ,vp revops,Northwind,USA,,,linkedin
+2026-10-29T08:15:03Z,content_download,Tom,Becker,tom.becker77@gmail.com,Freelance consultant,,,,"just reading",linkedin
+2026-10-29T08:21:30Z,contact_sales,Test,Test,test@test.com,asdf,asdf,United Kingdom,0000000,test please ignore,
+2026-10-29T08:34:52Z,demo_request,Sofia,Marin,sofia.marin@helio-analytics.de,Head of Marketing Ops,Helio Analytics,Deutschland,+49 30 5550 1234,"Pricing for 40 seats and a demo please",g2
+2026-10-29T08:47:19Z,contact_sales,James,O'Neill,james.oneill@brightpath.co.uk,Sales Director,BrightPath,UK,+44 20 7946 0958,"Looking to replace our current tool before renewal in Q1",google
+2026-10-29T09:05:40Z,demo_request,Mei,Tan,mei.tan@kirin-cloud.sg,CTO,Kirin Cloud,Singapore,+65 6555 0199,"Evaluating vendors, need SSO and a demo",partner
+2026-10-29T09:12:08Z,contact_sales,Carlos,Ruiz,carlos@ruiz-studio.mx,Founder,Ruiz Studio,,,"pricing for 15 seats",google

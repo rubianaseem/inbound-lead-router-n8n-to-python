@@ -1,0 +1,10 @@
+owner_id,name,email,slack_id,pool,ooo,open_leads_today,daily_cap
+o-ent-1,Ava Collins,ava.collins@example.com,U0ENT0001,ENT,false,3,8
+o-ent-2,Marcus Lee,marcus.lee@example.com,U0ENT0002,ENT,false,7,8
+o-na-1,Hannah Price,hannah.price@example.com,U0NA00001,NA,false,2,10
+o-na-2,Diego Alvarez,diego.alvarez@example.com,U0NA00002,NA,false,4,10
+o-emea-1,Owen Hughes,owen.hughes@example.com,U0EMEA001,EMEA,true,0,10
+o-emea-2,Lena Fischer,lena.fischer@example.com,U0EMEA002,EMEA,false,5,10
+o-emea-3,Sam Okafor,sam.okafor@example.com,U0EMEA003,EMEA,false,9,10
+o-apac-1,Kenji Sato,kenji.sato@example.com,U0APAC001,APAC,false,10,10
+o-apac-2,Aditi Rao,aditi.rao@example.com,U0APAC002,APAC,true,0,10

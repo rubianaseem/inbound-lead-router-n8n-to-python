@@ -1,0 +1,841 @@
+{
+  "name": "Inbound lead routing (form to owner)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbound-lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "40cd51de-5edc-5ada-baf9-d403215d62e8",
+      "name": "Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "inbound-lead"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"accepted\" } }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "32c4004c-e6bb-5120-aba8-8a15b68abc3d",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.body.Email.trim().toLowerCase() }}"
+            },
+            {
+              "name": "domain",
+              "type": "string",
+              "value": "={{ $json.body.Email.trim().toLowerCase().split('@')[1] }}"
+            },
+            {
+              "name": "firstname",
+              "type": "string",
+              "value": "={{ $json.body['First Name'].trim() }}"
+            },
+            {
+              "name": "lastname",
+              "type": "string",
+              "value": "={{ $json.body['Last Name'].trim() }}"
+            },
+            {
+              "name": "jobtitle",
+              "type": "string",
+              "value": "={{ $json.body['Job Title'] }}"
+            },
+            {
+              "name": "company",
+              "type": "string",
+              "value": "={{ $json.body.Company }}"
+            },
+            {
+              "name": "country",
+              "type": "string",
+              "value": "={{ $json.body.Country }}"
+            },
+            {
+              "name": "phone",
+              "type": "string",
+              "value": "={{ ($json.body.Phone || '').replace(/[^\\d+]/g, '') }}"
+            },
+            {
+              "name": "form_id",
+              "type": "string",
+              "value": "={{ $json.body.form_id }}"
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.body.Message }}"
+            },
+            {
+              "name": "submitted_at",
+              "type": "string",
+              "value": "={{ $json.body.submitted_at }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "548e9c6a-cfab-5f90-85c3-6b217a044be9",
+      "name": "Normalise Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const junkDomains = ['test.com','example.com','mailinator.com','tempmail.com'];\nconst tokens = ['test','asdf','qwerty','xxx','ignore'];\nconst countryMap = {'united states':'US','usa':'US','uk':'GB','united kingdom':'GB','deutschland':'DE','germany':'DE','singapore':'SG'};\nreturn $input.all().map(item => {\n  const j = item.json; const reasons = [];\n  if (!/^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$/.test(j.email)) reasons.push('invalid email');\n  if (junkDomains.includes(j.domain)) reasons.push('junk domain ' + j.domain);\n  const text = [j.firstname, j.lastname, j.company, j.jobtitle].join(' ').toLowerCase();\n  const hits = tokens.filter(t => new RegExp('\\\\b' + t + '\\\\b').test(text));\n  if (hits.length) reasons.push('junk tokens: ' + hits.join(', '));\n  j.country = countryMap[(j.country || '').toLowerCase()] || (j.country || '').toUpperCase();\n  j.junk_reasons = reasons;\n  return { json: j };\n});"
+      },
+      "id": "c19ed763-77d1-5d8e-a12b-5577a2ebed24",
+      "name": "Validate and Flag Junk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.junk_reasons.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "69e619cd-f8ca-51f6-a413-d006db837431",
+      "name": "Is Junk?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Junk"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "358d31f6-f620-5695-a3a9-2808c3b51b9f",
+      "name": "Append Junk to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        120
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REDACTED",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "email",
+        "options": {}
+      },
+      "id": "2feca484-eb54-56df-b214-ef380b3d0f7d",
+      "name": "Dedupe In Batch",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"email\", \"operator\": \"EQ\", \"value\": \"{{ $json.email }}\" }] }], \"properties\": [\"email\", \"hubspot_owner_id\"], \"limit\": 1 }",
+        "options": {}
+      },
+      "id": "ab4be125-7acb-5b3e-965a-b2463e918db6",
+      "name": "Search HubSpot Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REDACTED",
+          "name": "HubSpot private app"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/companies/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"domain\", \"operator\": \"EQ\", \"value\": \"{{ $json.domain }}\" }] }], \"properties\": [\"domain\", \"hubspot_owner_id\"], \"limit\": 1 }",
+        "options": {}
+      },
+      "id": "4b6a9072-e013-54f6-8074-369705d48f50",
+      "name": "Search HubSpot Company by Domain",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REDACTED",
+          "name": "HubSpot private app"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "3fb8eae2-35f7-56b8-b83e-8170e9b5bb47",
+      "name": "Merge CRM Context",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://enrichment.example.com/v1/companies?domain={{ $json.domain }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "71c2e62f-99a7-5249-ba2f-ae273f298a4c",
+      "name": "Enrich Company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REDACTED",
+          "name": "Enrichment API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = {demo_request: 30, contact_sales: 25, content_download: 5};\nconst free = ['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'];\nreturn $input.all().map(item => {\n  const j = item.json; let s = form[j.form_id] || 0;\n  const t = (j.jobtitle || '').toLowerCase();\n  if (/\\b(ceo|cto|cfo|chief|founder)\\b/.test(t)) s += 25; else if (/\\b(vp|vice president)\\b/.test(t)) s += 22;\n  else if (/head of/.test(t)) s += 18; else if (/director/.test(t)) s += 15; else if (/manager|lead/.test(t)) s += 8; else s += 3;\n  const emp = j.employees || 0; s += emp >= 1000 ? 25 : emp >= 200 ? 18 : emp >= 50 ? 10 : emp >= 1 ? 4 : 0;\n  const msg = (j.message || '').toLowerCase(); let intent = 0;\n  for (const [k, v] of Object.entries({demo: 8, pricing: 8, seats: 6, renewal: 6, replace: 6, sso: 4, 'this week': 4})) if (msg.includes(k)) intent += v;\n  s += Math.min(intent, 15);\n  if (free.includes(j.domain)) s -= 15; if (!j.country) s -= 5;\n  j.score = Math.max(0, Math.min(100, s)); j.tier = j.score >= 70 ? 'A' : j.score >= 45 ? 'B' : 'C';\n  return { json: j };\n});"
+      },
+      "id": "7bab4aaf-db41-5642-b2b1-a774e3010dab",
+      "name": "Score Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "C",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "C",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Nurture"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ed6416a6-7397-52b1-8d84-8bd6d9af30b2",
+      "name": "Route by Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1980,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.hubapi.com/contacts/v1/lists/YOUR_NURTURE_LIST_ID/add",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"emails\": [\"{{ $json.email }}\"] }",
+        "options": {}
+      },
+      "id": "34ba3705-fd4d-5245-8cd9-503c2c83e4d0",
+      "name": "Add to Nurture List",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        600
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REDACTED",
+          "name": "HubSpot private app"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const regions = {NA: ['US','CA','MX','BR'], EMEA: ['GB','DE','FR','ES','NL','IE'], APAC: ['SG','AU','IN','JP']};\nreturn $input.all().map(item => {\n  const j = item.json;\n  if ((j.employees || 0) >= 1000) j.pool = 'ENT';\n  else j.pool = Object.keys(regions).find(r => regions[r].includes(j.country)) || '';\n  return { json: j };\n});"
+      },
+      "id": "f6995e97-e7b9-5c55-9eff-37d8f7dfef43",
+      "name": "Resolve Territory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Rep roster"
+        },
+        "options": {}
+      },
+      "id": "663606eb-629a-513f-982d-beca15978056",
+      "name": "Get Owner Availability",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2420,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REDACTED",
+          "name": "Google Sheets"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Round robin with OOO and daily-cap fallback. Pointer lives in workflow static data.\nconst staticData = $getWorkflowStaticData('global');\nstaticData.rr = staticData.rr || {};\nconst reps = $('Get Owner Availability').all().map(i => i.json);\nconst free = r => r.ooo !== 'true' && Number(r.open_leads_today) < Number(r.daily_cap);\nreturn $('Resolve Territory').all().map(item => {\n  const j = item.json;\n  const existing = reps.find(r => r.owner_id === j.existing_owner_id);\n  if (existing && free(existing)) { j.owner = existing; j.reason = 'kept existing owner'; return { json: j }; }\n  const pool = reps.filter(r => r.pool === j.pool); let ptr = staticData.rr[j.pool] || 0;\n  for (let i = 0; i < pool.length; i++) {\n    const idx = (ptr + i) % pool.length;\n    if (free(pool[idx])) { j.owner = pool[idx]; j.reason = 'round robin in ' + j.pool; staticData.rr[j.pool] = (idx + 1) % pool.length; pool[idx].open_leads_today++; return { json: j }; }\n  }\n  j.owner = null; j.reason = j.pool ? 'everyone in ' + j.pool + ' unavailable' : 'no territory';\n  return { json: j };\n});"
+      },
+      "id": "c49297c4-dd8d-5942-b515-1a699cc325b7",
+      "name": "Assign Owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"inputs\": [{ \"idProperty\": \"email\", \"id\": \"{{ $json.email }}\", \"properties\": { \"firstname\": \"{{ $json.firstname }}\", \"lastname\": \"{{ $json.lastname }}\", \"jobtitle\": \"{{ $json.jobtitle }}\", \"company\": \"{{ $json.company }}\", \"country\": \"{{ $json.country }}\", \"lead_score_inbound\": \"{{ $json.score }}\", \"lead_tier_inbound\": \"{{ $json.tier }}\", \"hubspot_owner_id\": \"{{ $json.owner ? $json.owner.owner_id : '' }}\" } }] }",
+        "options": {}
+      },
+      "id": "dbc7e605-6005-5377-a918-db7bb8f877ea",
+      "name": "Upsert HubSpot Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REDACTED",
+          "name": "HubSpot private app"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Assign Owner').item.json.owner }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2b44dbf4-fe2d-56bb-a3fd-cd1c348f8ead",
+      "name": "Has Owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Assign Owner').item.json.owner.slack_id }}"
+        },
+        "text": "=New {{ $('Assign Owner').item.json.tier }}-tier inbound lead: {{ $('Assign Owner').item.json.firstname }} {{ $('Assign Owner').item.json.lastname }}, {{ $('Assign Owner').item.json.jobtitle }} at {{ $('Assign Owner').item.json.company }}. Score {{ $('Assign Owner').item.json.score }}. Why you: {{ $('Assign Owner').item.json.reason }}",
+        "otherOptions": {}
+      },
+      "id": "9367e737-09c6-5f94-a9f9-f00cc66ee981",
+      "name": "Slack Alert Owner",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        200
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REDACTED",
+          "name": "Slack RevOps bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#revops-routing"
+        },
+        "text": "=Unassigned {{ $('Assign Owner').item.json.tier }}-tier lead: {{ $('Assign Owner').item.json.email }}. Reason: {{ $('Assign Owner').item.json.reason }}",
+        "otherOptions": {}
+      },
+      "id": "bf027c45-981a-53a0-a208-9db4c2dd3b5d",
+      "name": "Slack RevOps Queue",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        420
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REDACTED",
+          "name": "Slack RevOps bot"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "dfb4571f-04ad-5c83-a88c-f13c34d6b07a",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#revops-alerts"
+        },
+        "text": "=Lead router failed at node '{{ $json.execution.lastNodeExecuted }}': {{ $json.execution.error.message }} ({{ $json.execution.url }})",
+        "otherOptions": {}
+      },
+      "id": "09261aca-7a65-5c3e-9652-747a748a494a",
+      "name": "Slack Error Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        800
+      ],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REDACTED",
+          "name": "Slack RevOps bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalise Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise Fields": {
+      "main": [
+        [
+          {
+            "node": "Validate and Flag Junk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Flag Junk": {
+      "main": [
+        [
+          {
+            "node": "Is Junk?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Junk?": {
+      "main": [
+        [
+          {
+            "node": "Append Junk to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dedupe In Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe In Batch": {
+      "main": [
+        [
+          {
+            "node": "Search HubSpot Contact",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search HubSpot Company by Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search HubSpot Contact": {
+      "main": [
+        [
+          {
+            "node": "Merge CRM Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search HubSpot Company by Domain": {
+      "main": [
+        [
+          {
+            "node": "Merge CRM Context",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge CRM Context": {
+      "main": [
+        [
+          {
+            "node": "Enrich Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Company": {
+      "main": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Route by Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Tier": {
+      "main": [
+        [
+          {
+            "node": "Resolve Territory",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add to Nurture List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Territory": {
+      "main": [
+        [
+          {
+            "node": "Get Owner Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Owner Availability": {
+      "main": [
+        [
+          {
+            "node": "Assign Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Owner": {
+      "main": [
+        [
+          {
+            "node": "Upsert HubSpot Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert HubSpot Contact": {
+      "main": [
+        [
+          {
+            "node": "Has Owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Owner?": {
+      "main": [
+        [
+          {
+            "node": "Slack Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack RevOps Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Slack Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "gtm"
+    },
+    {
+      "name": "lead-routing"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "note": "Exported for the repo. Credential ids redacted; sheet and list ids are placeholders."
+  }
+}

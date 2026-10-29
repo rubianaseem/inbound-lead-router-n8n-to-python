@@ -1,0 +1,7 @@
+{
+  "northwind-logistics.com": {"company": "Northwind Logistics Inc.", "employees": 1200, "industry": "Logistics", "country": "US"},
+  "helio-analytics.de": {"company": "Helio Analytics GmbH", "employees": 340, "industry": "Software", "country": "DE"},
+  "brightpath.co.uk": {"company": "BrightPath Ltd", "employees": 180, "industry": "Professional Services", "country": "GB", "_flaky": 2},
+  "kirin-cloud.sg": {"company": "Kirin Cloud Pte Ltd", "employees": 650, "industry": "Software", "country": "SG"},
+  "ruiz-studio.mx": {"company": "Ruiz Studio", "employees": 12, "industry": "Design", "country": "MX"}
+}
