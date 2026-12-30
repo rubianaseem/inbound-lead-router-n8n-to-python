@@ -1,3 +1,5 @@
+> This project now lives in https://github.com/rubianaseem/gtm-engineering
+
 # inbound-lead-router-n8n-to-python
 
 A 23-node n8n inbound lead routing workflow, rebuilt node for node as a tested Python script: form intake, junk filter, dedupe, CRM match, enrichment, scoring, territory and round-robin assignment with OOO fallback, Slack alerts and an error branch.
